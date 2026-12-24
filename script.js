@@ -113,7 +113,7 @@ ordinaryAgreements.forEach(checkbox => {
 });
 
 // 제출 테스트
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
     event.preventDefault();
 
     const school = document.getElementById("school").value.trim();
