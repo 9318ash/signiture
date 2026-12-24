@@ -176,6 +176,13 @@ async function checkServerStatus() {
         }
 
         const data = await response.json();
+        const count = document.getElementById("publicCount");
+        
+        if (Number.isSafeInteger(data.public_total) && data.public_total >= 0) {
+            count.textContent = data.public_total.toLocaleString("ko-KR") + "명";
+        } else {
+            count.textContent = "집계 준비 중";
+        }
         showStatus(data.message, false);
     } catch (error) {
         showStatus("서버 연결 실패: " + error.message, false);
