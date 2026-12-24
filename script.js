@@ -113,8 +113,8 @@ ordinaryAgreements.forEach(checkbox => {
 });
 
 // 제출 테스트
-const SUPABASE_URL = "실제 Supabase Project URL";
-const SUPABASE_KEY = "실제 Publishable key";
+const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
 const NOTICE_VERSION = "2026-12-24-v1";
 
 let acceptingSubmissions = false;
