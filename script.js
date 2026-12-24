@@ -90,26 +90,25 @@ document.getElementById("clearSignature")
     });
 
 // 전체 동의
+const ordinaryAgreements = [...agreements].filter(
+    checkbox => !checkbox.classList.contains("sensitive-agreement")
+);
+
 agreeAll.addEventListener("change", () => {
-    agreements.forEach(checkbox => {
+    ordinaryAgreements.forEach(checkbox => {
         checkbox.checked = agreeAll.checked;
     });
-
     agreeAll.indeterminate = false;
 });
 
-// 개별 동의
-agreements.forEach(checkbox => {
+ordinaryAgreements.forEach(checkbox => {
     checkbox.addEventListener("change", () => {
-        const items = [...agreements];
-
-        agreeAll.checked = items.every(
+        agreeAll.checked = ordinaryAgreements.every(
             item => item.checked
         );
-
-        agreeAll.indeterminate =
-            items.some(item => item.checked) &&
-            !agreeAll.checked;
+        agreeAll.indeterminate = ordinaryAgreements.some(
+            item => item.checked
+        ) && !agreeAll.checked;
     });
 });
 
