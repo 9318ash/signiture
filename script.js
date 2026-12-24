@@ -113,25 +113,34 @@ ordinaryAgreements.forEach(checkbox => {
 });
 
 // 제출 테스트
+const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
+
+const isLocalTest = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+const submitButton = form.querySelector('button[type="submit"]');
+
+// 제출 함수
 form.addEventListener("submit", async event => {
     event.preventDefault();
+
+    if (!isLocalTest) {
+        showStatus("현재 실제 접수가 비활성화되어 있습니다.", false);
+        return;
+    }
 
     const school = document.getElementById("school").value.trim();
     const name = document.getElementById("name").value.trim();
     const phone = document.getElementById("phone").value.trim();
 
-    if (!school || !name || !phone) {
-        showStatus("모든 정보를 입력해주세요.", false);
-        return;
-    }
-
-    if (!/^\+?[\d\s-]{8,20}$/.test(phone)) {
-        showStatus("전화번호 형식을 확인해주세요.", false);
+    if (school !== "테스트고등학교" || name !== "테스트" ||
+        phone !== "000-0000-0000") {
+        showStatus("지정된 가상 정보로만 테스트할 수 있습니다.", false);
         return;
     }
 
     if (!hasSignature) {
-        showStatus("자필 서명을 작성해주세요.", false);
+        showStatus("테스트용 낙서를 그려주세요.", false);
         return;
     }
 
@@ -140,25 +149,51 @@ form.addEventListener("submit", async event => {
         return;
     }
 
-    showStatus(
-        "입력값 검증 완료. 현재 테스트 모드로 데이터는 저장되지 않습니다.",
-        true
-    );
+    const token = prompt("테스트용 임시 인증 코드를 입력하세요.");
+    if (!token) return;
+
+    submitButton.disabled = true;
+    showStatus("저장 테스트 중...", false);
+
+    let saved = false;
+
+    try {
+        const response = await fetch(
+            `${SUPABASE_URL}/functions/v1/submit-form`,
+            {
+                method: "POST",
+                headers: {
+                    apikey: SUPABASE_KEY,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    mode: "synthetic-demo",
+                    test_token: token
+                })
+            }
+        );
+
+        const data = await response.json();
+        saved = response.ok && data.success === true;
+        showStatus(data.message || data.error || "테스트 실패", saved);
+
+    } catch (error) {
+        showStatus("서버 연결 실패: " + error.message, false);
+    } finally {
+        submitButton.disabled = saved || !isLocalTest;
+    }
 });
 
+// 상태 메시지 표시
 function showStatus(message, success) {
     status.textContent = message;
     status.style.color = success ? "#15803d" : "#dc2626";
 }
 
-const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
-const isLocalTest = ["localhost", "127.0.0.1"].includes(location.hostname);
-
+// 서버 연결 확인
 async function checkServerStatus() {
-    // 실제 접수가 열리기 전까지 입력과 제출을 막음
-    form.querySelectorAll("input, button, textarea, select")
-        .forEach(element => element.disabled = true);
+    const inputs = form.querySelectorAll("input, button, textarea, select");
+    inputs.forEach(element => element.disabled = true);
     canvas.style.pointerEvents = "none";
 
     showStatus("서버 상태 확인 중...", false);
@@ -178,13 +213,23 @@ async function checkServerStatus() {
 
         const data = await response.json();
         const count = document.getElementById("publicCount");
-        
-        if (Number.isSafeInteger(data.public_total) && data.public_total >= 0) {
-            count.textContent = data.public_total.toLocaleString("ko-KR") + "명";
-        } else {
-            count.textContent = "집계 준비 중";
+
+        if (count) {
+            if (Number.isSafeInteger(data.public_total) && data.public_total >= 0) {
+                count.textContent = data.public_total.toLocaleString("ko-KR") + "명";
+            } else {
+                count.textContent = "집계 준비 중";
+            }
         }
-        showStatus(data.message, false);
+
+        if (isLocalTest) {
+            inputs.forEach(element => element.disabled = false);
+            canvas.style.pointerEvents = "auto";
+            showStatus("로컬 테스트 모드입니다. 가상 데이터를 입력하세요.", true);
+        } else {
+            showStatus(data.message || "현재 접수가 비활성화되어 있습니다.", false);
+        }
+
     } catch (error) {
         showStatus("서버 연결 실패: " + error.message, false);
     }
