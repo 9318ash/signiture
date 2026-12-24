@@ -113,125 +113,121 @@ ordinaryAgreements.forEach(checkbox => {
 });
 
 // 제출 테스트
-const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
+const SUPABASE_URL = "실제 Supabase Project URL";
+const SUPABASE_KEY = "실제 Publishable key";
+const NOTICE_VERSION = "2026-12-24-v1";
 
-const isLocalTest = new URLSearchParams(location.search).get("test") === "1";
+let acceptingSubmissions = false;
 const submitButton = form.querySelector('button[type="submit"]');
 
-// 제출 함수
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    if (!isLocalTest) {
-        showStatus("현재 실제 접수가 비활성화되어 있습니다.", false);
-        return;
-    }
-
-    const school = document.getElementById("school").value.trim();
-    const name = document.getElementById("name").value.trim();
-    const phone = document.getElementById("phone").value.trim();
-
-    if (school !== "테스트고등학교" || name !== "테스트" ||
-        phone !== "000-0000-0000") {
-        showStatus("지정된 가상 정보로만 테스트할 수 있습니다.", false);
-        return;
-    }
-
-    if (!hasSignature) {
-        showStatus("테스트용 낙서를 그려주세요.", false);
-        return;
-    }
-
-    if (![...agreements].every(item => item.checked)) {
-        showStatus("필수 동의 항목을 확인해주세요.", false);
-        return;
-    }
-
-    const token = prompt("테스트용 임시 인증 코드를 입력하세요.");
-    if (!token) return;
-
-    submitButton.disabled = true;
-    showStatus("저장 테스트 중...", false);
-
-    let saved = false;
-
-    try {
-        const response = await fetch(
-            `${SUPABASE_URL}/functions/v1/submit-form`,
-            {
-                method: "POST",
-                headers: {
-                    apikey: SUPABASE_KEY,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    mode: "synthetic-demo",
-                    test_token: token
-                })
-            }
-        );
-
-        const data = await response.json();
-        saved = response.ok && data.success === true;
-        showStatus(data.message || data.error || "테스트 실패", saved);
-
-    } catch (error) {
-        showStatus("서버 연결 실패: " + error.message, false);
-    } finally {
-        submitButton.disabled = saved || !isLocalTest;
-    }
-});
-
-// 상태 메시지 표시
 function showStatus(message, success) {
     status.textContent = message;
     status.style.color = success ? "#15803d" : "#dc2626";
 }
 
-// 서버 연결 확인
-async function checkServerStatus() {
-    const inputs = form.querySelectorAll("input, button, textarea, select");
-    inputs.forEach(element => element.disabled = true);
-    canvas.style.pointerEvents = "none";
+function setFormEnabled(enabled) {
+    form.querySelectorAll("input, button, textarea, select")
+        .forEach(element => element.disabled = !enabled);
+    canvas.style.pointerEvents = enabled ? "auto" : "none";
+}
 
-    showStatus("서버 상태 확인 중...", false);
+function getSignatureImage() {
+    const image = document.createElement("canvas");
+    const scale = Math.min(1, 1000 / canvas.width, 500 / canvas.height);
+    image.width = Math.max(1, Math.round(canvas.width * scale));
+    image.height = Math.max(1, Math.round(canvas.height * scale));
+    const imageCtx = image.getContext("2d");
+    imageCtx.drawImage(canvas, 0, 0, image.width, image.height);
+    return image.toDataURL("image/png");
+}
+
+async function checkServerStatus() {
+    setFormEnabled(false);
+    acceptingSubmissions = false;
 
     try {
-        const response = await fetch(
-            `${SUPABASE_URL}/functions/v1/submit-form`,
-            {
-                method: "GET",
-                headers: { apikey: SUPABASE_KEY }
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-form`, {
+            headers: { apikey: SUPABASE_KEY },
+            cache: "no-store"
+        });
+        if (!response.ok) throw new Error("서버 오류");
         const data = await response.json();
+
         const count = document.getElementById("publicCount");
-
         if (count) {
-            if (Number.isSafeInteger(data.public_total) && data.public_total >= 0) {
-                count.textContent = data.public_total.toLocaleString("ko-KR") + "명";
-            } else {
-                count.textContent = "집계 준비 중";
-            }
+            count.textContent = Number.isSafeInteger(data.public_total)
+                ? data.public_total.toLocaleString("ko-KR") + "건"
+                : data.public_count_label || "집계 준비 중";
         }
 
-        if (isLocalTest) {
-            inputs.forEach(element => element.disabled = false);
-            canvas.style.pointerEvents = "auto";
-            showStatus("로컬 테스트 모드입니다. 가상 데이터를 입력하세요.", true);
-        } else {
-            showStatus(data.message || "현재 접수가 비활성화되어 있습니다.", false);
-        }
+        acceptingSubmissions = data.accepting_submissions === true &&
+            data.notice_version === NOTICE_VERSION;
+        setFormEnabled(acceptingSubmissions);
 
-    } catch (error) {
-        showStatus("서버 연결 실패: " + error.message, false);
+        const notice = document.getElementById("intakeNotice");
+        if (notice) notice.textContent = acceptingSubmissions
+            ? "안내문을 읽고 자발적으로 참여해 주세요."
+            : "현재 서명 접수 준비 중입니다.";
+
+        showStatus(acceptingSubmissions ? "현재 접수 중입니다." : "현재 접수 준비 중입니다.", acceptingSubmissions);
+    } catch {
+        showStatus("서버 연결 실패. 잠시 후 다시 시도해주세요.", false);
     }
 }
+
+// 실제 제출
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!acceptingSubmissions || submitButton.disabled) return;
+
+    const school = document.getElementById("school").value.trim();
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim().replace(/[\s-]/g, "");
+
+    if (!school || !name || !/^\+?\d{8,15}$/.test(phone) || !hasSignature ||
+        ![...agreements].every(item => item.checked)) {
+        showStatus("정보, 서명, 필수 동의 항목을 확인해주세요.", false);
+        return;
+    }
+
+    const submission = {
+        school, name, phone,
+        signature: getSignatureImage(),
+        consent_collection: document.getElementById("agreeCollection").checked,
+        consent_third_party: document.getElementById("agreeThirdParty").checked,
+        consent_sensitive_collection: document.getElementById("agreeSensitiveCollection").checked,
+        consent_sensitive_third_party: document.getElementById("agreeSensitiveThirdParty").checked,
+        notice_version: NOTICE_VERSION
+    };
+
+    submitButton.disabled = true;
+    showStatus("서명 제출 중...", false);
+
+    try {
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-form`, {
+            method: "POST",
+            headers: {
+                apikey: SUPABASE_KEY,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(submission)
+        });
+
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "제출 실패");
+        }
+
+        form.reset();
+        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+        hasSignature = false;
+        agreeAll.indeterminate = false;
+        setFormEnabled(false);
+        showStatus(data.message, true);
+    } catch (error) {
+        submitButton.disabled = false;
+        showStatus(error.message || "제출에 실패했습니다.", false);
+    }
+});
 
 checkServerStatus();
