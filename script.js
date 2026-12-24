@@ -116,8 +116,7 @@ ordinaryAgreements.forEach(checkbox => {
 const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
 
-const isLocalTest = ["localhost", "127.0.0.1"].includes(location.hostname);
-
+const isLocalTest = new URLSearchParams(location.search).get("test") === "1";
 const submitButton = form.querySelector('button[type="submit"]');
 
 // 제출 함수
