@@ -151,3 +151,36 @@ function showStatus(message, success) {
     status.textContent = message;
     status.style.color = success ? "#15803d" : "#dc2626";
 }
+
+const SUPABASE_URL = "여기에 Project URL";
+const SUPABASE_KEY = "여기에 Publishable key";
+
+async function checkServerStatus() {
+    // 실제 접수가 열리기 전까지 입력과 제출을 막음
+    form.querySelectorAll("input, button, textarea, select")
+        .forEach(element => element.disabled = true);
+    canvas.style.pointerEvents = "none";
+
+    showStatus("서버 상태 확인 중...", false);
+
+    try {
+        const response = await fetch(
+            `${SUPABASE_URL}/functions/v1/submit-form`,
+            {
+                method: "GET",
+                headers: { apikey: SUPABASE_KEY }
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        showStatus(data.message, false);
+    } catch (error) {
+        showStatus("서버 연결 실패: " + error.message, false);
+    }
+}
+
+checkServerStatus();
