@@ -152,8 +152,8 @@ function showStatus(message, success) {
     status.style.color = success ? "#15803d" : "#dc2626";
 }
 
-const SUPABASE_URL = "여기에 Project URL";
-const SUPABASE_KEY = "여기에 Publishable key";
+const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
 
 async function checkServerStatus() {
     // 실제 접수가 열리기 전까지 입력과 제출을 막음
