@@ -153,6 +153,7 @@ function showStatus(message, success) {
 
 const SUPABASE_URL = "https://inalrykseagwfgphsdhp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YX3BcIWZMMNrKbITV0GTRg_nAcuYm0k";
+const isLocalTest = ["localhost", "127.0.0.1"].includes(location.hostname);
 
 async function checkServerStatus() {
     // 실제 접수가 열리기 전까지 입력과 제출을 막음
